@@ -5,19 +5,26 @@
 ## 1. Ideia
 Cardápio digital estilo rede social: o cliente encosta o telemóvel (NFC) ou lê um QR e desliza num feed vertical, um prato por ecrã, com foto ou vídeo curto, preço, favoritos e categorias. Pede pelo prato. O dono gere tudo num painel com login, pedidos em tempo real e métricas.
 
-## 2. Estado atual (v1.0)
-- **Cliente** (`public/index.html`, `app.js`, `styles.css`, `themes.css`): feed, chips de categoria, favoritos, partilha, vídeo automático, Pedir + bandeja + acompanhamento do pedido, PWA offline.
+## 2. Estado atual
+- **Cliente Web & Mobile** (`public/index.html`, `app.js`, `styles.css`, `themes.css`):
+  - Feed vertical, chips de categoria, favoritos, partilha e PWA offline (`sw.js` em `cardapio-v8`).
+  - **Slide de mídia por prato:** suporte a até **4 fotos e 2 vídeos** por prato com navegação lateral e indicadores.
+  - **Botão de chamar garçom no topo** ao lado de Informações, com opções rápidas por toque (Atendimento, Pedir a conta, Pagar no cartão/POS, Mais água/copos, Talheres/guardanapos, Limpar a mesa).
+  - **Pedir + bandeja + acompanhamento** em tempo real com barra de progresso animada.
+- **Versão Tablet & App Android Kiosk:**
+  - **Layout adaptativo:** modo retrato expandido (até 720px) e modo paisagem em 2 colunas (mídia à esquerda + consola do prato à direita), modais centrais flutuantes e ocultação automática da barra inferior ao abrir modais.
+  - **App nativo Android** (`android/`, `com.kutsakai.cardapio.tablet`) com WebView acelerada, ecrã sempre ligado, modo kiosk imersivo, configuração de mesa/URL e pacote pronto em `cardapio-tablet.apk` / `public/cardapio-tablet.apk`.
 - **5 temas:** Noite, Creme, Floresta, Brasa, Oceano. Cada restaurante escolhe o seu e uma cor de destaque. Pré-visualização com `?theme=`.
-- **Painel** (`public/painel.*`): Pedidos, Métricas, Cardápio, Mesas e QR, Aparência, Conta.
-- **Backend** (`backend/`): Node sem dependências, multi-restaurante, SSE, base JSON com gravação atómica e cópia diária.
-- **Testes:** `npm test` → 14 testes de API (auth, pedidos, isolamento entre restaurantes, uploads, SSE, segurança) + teste manual de ponta a ponta no navegador (pedido do cliente → painel → métricas → editor → tema).
-- **Hospedagem:** `Dockerfile`, `docker-compose.yml`, `Caddyfile` (HTTPS automático), `DEPLOY.md`, `iniciar.bat`.
+- **Painel** (`public/painel.*`): **Pedidos**, **Garçom** (chamadas por mesa em tempo real com sinal sonoro), **Métricas**, **Cardápio** (gestão de até 4 fotos e 2 vídeos por prato), **Mesas e QR**, **Aparência**, **Conta**.
+- **Backend** (`backend/`): Node sem dependências, multi-restaurante, SSE (`orders`, `metrics`, `waiter-call`), base JSON com gravação atómica, cópia diária e sincronização/armazenamento opcional em **Cloudflare R2** (`backend/r2.js`) para média e `db.json`.
+- **Testes:** `npm test` → **19 testes** automatizados (`test/api.test.js` e `test/r2.test.js`: auth, pedidos, isolamento entre restaurantes, slide multi-média, uploads com Range, chamadas de garçom, mesas, SSE, segurança, persistência e integração Cloudflare R2).
+- **Hospedagem & Deploy:** GitHub + Render + Cloudflare (domínio e R2), além de `Dockerfile`, `docker-compose.yml`, `Caddyfile`, `DEPLOY.md` e `iniciar.bat`.
 
 ## 3. Arquitetura
 ```
 cliente ── POST /api/track (a cada 12 s) ──▶ server ── SSE /api/stream ──▶ painel
-cliente ── POST /api/orders ───────────────▶ db.json ◀── /api/orders (auth) ─ painel
-painel ── PUT /api/menu · /api/settings · POST /api/upload · /api/tables ─▶ db.json · media/
+cliente ── POST /api/orders · /api/call-waiter ──▶ db.json (+ R2 sync) ◀── painel
+painel ── PUT /api/menu · /api/settings · POST /api/upload · /api/tables ─▶ db.json · media/ (ou Cloudflare R2)
 ```
 - Tokens aleatórios de 7 dias, guardados com hash SHA-256; senhas com scrypt.
 - Cada restaurante tem `slug`: `/r/<slug>?mesa=<n>`.
@@ -34,24 +41,27 @@ painel ── PUT /api/menu · /api/settings · POST /api/upload · /api/tables 
 | POST | `/api/auth/password` | Bearer | altera a senha e termina as outras sessões |
 | GET | `/api/menu?slug=` | — | menu público (sem pratos ocultos) |
 | GET | `/api/menu/full` | Bearer | menu completo para edição |
-| PUT | `/api/menu` | Bearer | grava `{categories,dishes}` (validado) |
+| PUT | `/api/menu` | Bearer | grava `{categories,dishes}` (até 4 fotos e 2 vídeos por prato) |
 | PUT | `/api/settings` | Bearer | nome, tema, cor, boas-vindas, WhatsApp, Instagram, pedido mínimo… |
-| POST | `/api/upload?kind=image\|video` | Bearer | corpo bruto → `{url}` (imagem ≤ 8 MB, vídeo ≤ 25 MB, tipo validado pelos bytes) |
+| POST | `/api/upload?kind=image\|video` | Bearer | corpo bruto → `{url}` (imagem ≤ 8 MB, vídeo ≤ 25 MB, envia para R2 se configurado) |
 | POST | `/api/track` | — | `{restaurantId,sessionId,events[]}` estatísticas + presença |
 | GET | `/api/metrics?range=today\|7d\|30d\|all` | Bearer | totais, por prato, série diária, online |
-| GET | `/api/stream?token=` | token | SSE: `orders` e `metrics` em tempo real |
+| GET | `/api/stream?token=` | token | SSE: `orders`, `metrics` e `waiter-call` em tempo real |
 | GET/POST/DELETE | `/api/tables` | Bearer | mesas |
 | POST | `/api/orders` | — | novo pedido (valida prato, esgotado, mínimo) |
 | GET | `/api/orders` | Bearer | pedidos das últimas 24 h |
 | PATCH | `/api/orders/:id` | Bearer | `novo → preparo → pronto → entregue` ou `cancelado` |
 | GET | `/api/myorders?restaurantId=&sessionId=` | — | pedidos do próprio cliente |
 | POST | `/api/orders/:id/cancel` | sessão | cliente cancela nos primeiros 3 min, se ainda "novo" |
+| POST | `/api/call-waiter` | — | chama o garçom com mesa e motivo rápido |
+| GET/PATCH/DELETE | `/api/waiter-calls` | Bearer | lista, marca como atendida ou remove chamadas de garçom |
 | GET | `/health` | — | estado do servidor |
 
 ## 5. Decisões
 - Zero dependências no backend: corre em qualquer PC com Node, sem `npm install`.
 - SSE em vez de WebSocket: simples e chega para o tempo real do painel.
 - Uploads em corpo bruto (sem multipart); fotos reduzidas no navegador antes de enviar (poupa dados).
+- Persistência em `db.json` com gravação atómica e sincronização opcional para Cloudflare R2 (evita perda de dados em planos gratuitos sem disco persistente).
 - Menu guardado dentro do restaurante em `db.json`; limites de 300 pratos e 30 categorias.
 - Texto do utilizador nunca entra como HTML: o cliente e o painel usam `textContent`.
 - QR gerado por `api.qrserver.com` (precisa de internet ao imprimir).
@@ -61,7 +71,8 @@ painel ── PUT /api/menu · /api/settings · POST /api/upload · /api/tables 
 - Pagamento M-Pesa / e-Mola no pedido e cobrança de mensalidade aos restaurantes.
 - Recuperação de senha por email.
 - Migrar de JSON para SQLite/PostgreSQL acima de algumas dezenas de restaurantes.
-- Armazenamento de media em S3/R2 e miniaturas geradas no servidor.
+- Miniaturas de vídeo/imagens geradas no servidor.
 - Variantes e extras por prato (tamanho, adicionais), horário por prato, idiomas PT/EN.
 - Painel do dono do SaaS (`/admin`) para gerir restaurantes e planos.
 - Manifest PWA por restaurante (hoje o "instalar" abre a raiz).
+- Publicar APK de produção assinado (release keystore) em vez de debug APK.
