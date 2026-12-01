@@ -67,12 +67,15 @@ painel ── PUT /api/menu · /api/settings · POST /api/upload · /api/tables 
 - QR gerado por `api.qrserver.com` (precisa de internet ao imprimir).
 
 ## 6. Por fazer
-- Vários utilizadores por restaurante (cozinha, garçom) com permissões.
-- Pagamento M-Pesa / e-Mola no pedido e cobrança de mensalidade aos restaurantes.
-- Recuperação de senha por email.
-- Migrar de JSON para SQLite/PostgreSQL acima de algumas dezenas de restaurantes.
-- Miniaturas de vídeo/imagens geradas no servidor.
+### Próximas prioridades
 - Variantes e extras por prato (tamanho, adicionais), horário por prato, idiomas PT/EN.
+- Vários utilizadores por restaurante (cozinha, garçom) com permissões.
 - Painel do dono do SaaS (`/admin`) para gerir restaurantes e planos.
 - Manifest PWA por restaurante (hoje o "instalar" abre a raiz).
-- Publicar APK de produção assinado (release keystore) em vez de debug APK.
+- Recuperação de senha por email.
+- Miniaturas de vídeo/imagens geradas no servidor.
+- Migrar de JSON para SQLite/PostgreSQL acima de algumas dezenas de restaurantes.
+
+### Adiado / Sob demanda do cliente
+- Pagamento M-Pesa / e-Mola no pedido e cobrança automática (aguarda API/credenciais).
+- Publicação de APK em loja / assinatura release (fica a cargo do cliente que contratar o serviço).
