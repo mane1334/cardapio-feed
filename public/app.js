@@ -11,21 +11,102 @@
   const preview = qs.get("preview") === "1"; // dentro do painel: não conta estatísticas nem pedidos
 
   const THEME_COLOR = { noite: "#0b0b0b", creme: "#f4ecdc", floresta: "#08140d", brasa: "#140605", oceano: "#06121f" };
-  const STATUS = {
-    novo: { label: "Recebido", step: 0 },
-    preparo: { label: "Em preparo", step: 1 },
-    pronto: { label: "Pronto", step: 2 },
-    entregue: { label: "Entregue", step: 3 },
-    cancelado: { label: "Cancelado", step: -1 }
-  };
   const VISIBLE_RATIO = 0.6;
   const MIN_VIEW_MS = 700;
+
+  const I18N = {
+    pt: {
+      bestSeller: "Best seller", soldOut: "Esgotado",
+      details: "Detalhes", save: "Guardar", share: "Enviar",
+      order: "Pedir", choose: "Escolher", from: "Desde",
+      addToOrder: "Adicionar ao pedido", add: "Adicionar",
+      shareDish: "Enviar este prato",
+      yourOrder: "O teu pedido", total: "Total", minOrder: "Pedido mínimo",
+      yourName: "O teu nome", optional: "Opcional", notes: "Observações",
+      notesPh: "Sem cebola, bem passado…",
+      sendKitchen: "Enviar à cozinha", sending: "A enviar…", tryAgain: "Tentar de novo",
+      viewOrder: "Ver pedido", item: "item", items: "itens",
+      orderTitle: "Pedido", myOrders: "Os meus pedidos",
+      noOrders: "Ainda não fizeste nenhum pedido.",
+      cancelOrder: "Cancelar pedido", orderCancelled: "Pedido cancelado",
+      noMesa: "Sem mesa", mesa: "Mesa",
+      callWaiter: "Chamar garçom",
+      mesaHint: "Indica o número ou nome da tua mesa para o garçom saber onde ir:",
+      mesaSelected: (m) => `Mesa ${m} selecionada.`,
+      whatNeed: "O que precisas?",
+      alreadyCalled: "Garçom já chamado", notifying: "A avisar o garçom…",
+      calledToast: (r, m) => `✔ Garçom avisado (${r}) para a mesa ${m}!`,
+      askMesaToast: "Por favor indica o número ou nome da tua mesa.",
+      infoMesa: (m) => `Estás na mesa ${m}. Os pedidos chegam diretamente à cozinha.`,
+      whatsapp: "Falar no WhatsApp",
+      linkCopied: "Link copiado", previewNoOrder: "Pré-visualização: o pedido não é enviado",
+      previewNoWaiter: "Pré-visualização: o sinal não é enviado",
+      orderReady: (c) => `Pedido ${c} pronto!`,
+      addedToast: (n) => `${n} adicionado!`,
+      variantTitle: "Escolhe a opção", extrasTitle: "Adicionais",
+      availableHours: (s, e) => `Disponível das ${s} às ${e}`,
+      emptyMenu: "O cardápio ainda está vazio ou fora do horário. Volta daqui a pouco.",
+      steps: ["Recebido", "Preparo", "Pronto", "Entregue"],
+      status: { novo: "Recebido", preparo: "Em preparo", pronto: "Pronto", entregue: "Entregue", cancelado: "Cancelado" },
+      reasons: [
+        { key: "Atendimento", label: "Atendimento", icon: "🙋" },
+        { key: "Pedir a conta", label: "Pedir a conta", icon: "🧾" },
+        { key: "Pagar no cartão / POS", label: "Pagar no cartão / POS", icon: "💳" },
+        { key: "Mais água / copos", label: "Mais água / copos", icon: "💧" },
+        { key: "Talheres / guardanapos", label: "Talheres / guardanapos", icon: "🍴" },
+        { key: "Limpar a mesa", label: "Limpar a mesa", icon: "🧽" }
+      ]
+    },
+    en: {
+      bestSeller: "Best seller", soldOut: "Sold out",
+      details: "Details", save: "Save", share: "Share",
+      order: "Order", choose: "Choose", from: "From",
+      addToOrder: "Add to order", add: "Add",
+      shareDish: "Share this dish",
+      yourOrder: "Your order", total: "Total", minOrder: "Minimum order",
+      yourName: "Your name", optional: "Optional", notes: "Notes",
+      notesPh: "No onions, well done…",
+      sendKitchen: "Send to kitchen", sending: "Sending…", tryAgain: "Try again",
+      viewOrder: "View order", item: "item", items: "items",
+      orderTitle: "Order", myOrders: "My orders",
+      noOrders: "You haven't placed any orders yet.",
+      cancelOrder: "Cancel order", orderCancelled: "Order cancelled",
+      noMesa: "No table", mesa: "Table",
+      callWaiter: "Call waiter",
+      mesaHint: "Enter your table number or name so the waiter knows where to go:",
+      mesaSelected: (m) => `Table ${m} selected.`,
+      whatNeed: "What do you need?",
+      alreadyCalled: "Waiter already called", notifying: "Notifying waiter…",
+      calledToast: (r, m) => `✔ Waiter notified (${r}) for table ${m}!`,
+      askMesaToast: "Please enter your table number or name.",
+      infoMesa: (m) => `You are at table ${m}. Orders go straight to the kitchen.`,
+      whatsapp: "Chat on WhatsApp",
+      linkCopied: "Link copied", previewNoOrder: "Preview: order is not sent",
+      previewNoWaiter: "Preview: signal is not sent",
+      orderReady: (c) => `Order ${c} is ready!`,
+      addedToast: (n) => `${n} added!`,
+      variantTitle: "Choose an option", extrasTitle: "Add-ons",
+      availableHours: (s, e) => `Available ${s} – ${e}`,
+      emptyMenu: "Menu is empty or outside serving hours. Check back soon.",
+      steps: ["Received", "Preparing", "Ready", "Served"],
+      status: { novo: "Received", preparo: "Preparing", pronto: "Ready", entregue: "Served", cancelado: "Cancelled" },
+      reasons: [
+        { key: "Atendimento", label: "Service", icon: "🙋" },
+        { key: "Pedir a conta", label: "Ask for the bill", icon: "🧾" },
+        { key: "Pagar no cartão / POS", label: "Pay by card / POS", icon: "💳" },
+        { key: "Mais água / copos", label: "Water / glasses", icon: "💧" },
+        { key: "Talheres / guardanapos", label: "Cutlery / napkins", icon: "🍴" },
+        { key: "Limpar a mesa", label: "Clean the table", icon: "🧽" }
+      ]
+    }
+  };
 
   const $ = (id) => document.getElementById(id);
   const $feed = $("feed");
   const $chips = $("chips");
   const $tray = $("trayBar");
   const $waiterBtn = $("waiterBtn");
+  const $langBtn = $("langBtn");
   const $sheetRoot = $("sheetRoot");
 
   let activeMesa = mesa || "";
@@ -40,6 +121,14 @@
     set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) { /* sem armazenamento */ } }
   };
 
+  let lang = qs.get("lang") === "en" ? "en" : qs.get("lang") === "pt" ? "pt" : (store.get("cf.lang", "") || "");
+  const T = () => I18N[lang === "en" ? "en" : "pt"];
+  const pick = (ptVal, enVal) => (lang === "en" && enVal ? enVal : ptVal);
+  const dName = (d) => pick(d.name, d.nameEn);
+  const dDesc = (d) => pick(d.description, d.descriptionEn);
+  const cLabel = (c) => pick(c.label, c.labelEn);
+  const optName = (o) => pick(o.name, o.nameEn);
+
   const sessionId = (() => {
     let s = store.get("cf.sid", "");
     if (!s) { s = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set("cf.sid", s); }
@@ -51,7 +140,23 @@
   let settings = {};
   const byId = new Map();
   let favs = store.get(`cf.fav.${slug}`, {});
-  let cart = new Map(Object.entries(store.get(`cf.cart.${slug}`, {})).map(([k, v]) => [k, Number(v)]));
+
+  // Carrinho suporta formato antigo ({ dishId: qty }) e novo ([{ key, dishId, variantId, extraIds, qty, note }])
+  function loadCart() {
+    const raw = store.get(`cf.cart.${slug}`, []);
+    const map = new Map();
+    if (Array.isArray(raw)) {
+      for (const it of raw) {
+        if (it && it.dishId && it.qty > 0) map.set(it.key || it.dishId, it);
+      }
+    } else if (raw && typeof raw === "object") {
+      for (const [dishId, qty] of Object.entries(raw)) {
+        if (Number(qty) > 0) map.set(dishId, { key: dishId, dishId, variantId: null, extraIds: [], qty: Number(qty), note: "" });
+      }
+    }
+    return map;
+  }
+  let cart = loadCart();
   let muted = true;
   let myOrders = [];
   let ordersSheetOpen = false;
@@ -172,30 +277,100 @@
       .catch(() => { for (const e of events) for (const k of ["views", "ms", "favs", "taps"]) bump(e.d, k, e[k]); });
   }
 
-  /* ---------- carrinho ---------- */
-  const cartCount = () => [...cart.values()].reduce((n, q) => n + q, 0);
-  const cartTotal = () => [...cart].reduce((n, [id, q]) => n + (byId.get(id)?.price || 0) * q, 0);
+  /* ---------- carrinho (suporta variantes e extras) ---------- */
+  const hasOptions = (dish) => Boolean((dish.variants && dish.variants.length) || (dish.extras && dish.extras.length));
+  const cartKey = (dishId, variantId, extraIds = []) => `${dishId}::${variantId || ""}::${[...extraIds].sort().join(",")}`;
 
-  function persistCart() { store.set(`cf.cart.${slug}`, Object.fromEntries(cart)); }
+  function itemUnitPrice(it) {
+    const dish = byId.get(it.dishId);
+    if (!dish) return 0;
+    let base = dish.price;
+    if (it.variantId && Array.isArray(dish.variants)) {
+      const v = dish.variants.find((x) => x.id === it.variantId);
+      if (v) base = v.price;
+    } else if (Array.isArray(dish.variants) && dish.variants.length) {
+      base = dish.variants[0].price;
+    }
+    let extraSum = 0;
+    if (Array.isArray(it.extraIds) && Array.isArray(dish.extras)) {
+      for (const eid of it.extraIds) {
+        const ex = dish.extras.find((x) => x.id === eid);
+        if (ex) extraSum += ex.price;
+      }
+    }
+    return base + extraSum;
+  }
+
+  function dishDisplayPrice(dish) {
+    if (Array.isArray(dish.variants) && dish.variants.length) {
+      return Math.min(...dish.variants.map((v) => v.price));
+    }
+    return dish.price;
+  }
+
+  const cartCount = () => [...cart.values()].reduce((n, it) => n + it.qty, 0);
+  const cartTotal = () => [...cart.values()].reduce((n, it) => n + itemUnitPrice(it) * it.qty, 0);
+  const dishCartQty = (dishId) => [...cart.values()].filter((it) => it.dishId === dishId).reduce((n, it) => n + it.qty, 0);
+
+  function persistCart() { store.set(`cf.cart.${slug}`, [...cart.values()]); }
+
+  function refreshDishBuy(dishId) {
+    const dish = byId.get(dishId);
+    if (!dish) return;
+    const buy = $feed.querySelector(`[data-id="${CSS.escape(dishId)}"] .buy`);
+    if (buy) renderBuy(buy, dish);
+  }
+
+  function addToCart(dishId, { variantId = null, extraIds = [], qty = 1, note = "" } = {}) {
+    const dish = byId.get(dishId);
+    if (!dish || dish.soldOut) return;
+    const key = cartKey(dishId, variantId, extraIds);
+    const prev = cart.get(key);
+    const nextQty = Math.min(20, (prev?.qty || 0) + qty);
+    cart.set(key, { key, dishId, variantId, extraIds: [...extraIds].sort(), qty: nextQty, note: note || prev?.note || "" });
+    persistCart();
+    refreshDishBuy(dishId);
+    updateTray();
+  }
+
+  function setCartEntryQty(key, qty) {
+    const entry = cart.get(key);
+    if (!entry) return;
+    qty = Math.max(0, Math.min(20, qty));
+    if (qty === 0) cart.delete(key);
+    else entry.qty = qty;
+    persistCart();
+    refreshDishBuy(entry.dishId);
+    updateTray();
+  }
 
   function setQty(id, qty) {
     const dish = byId.get(id);
     if (!dish || dish.soldOut) return;
     qty = Math.max(0, Math.min(20, qty));
-    if (qty === 0) cart.delete(id); else cart.set(id, qty);
+    const key = cartKey(id, null, []);
+    if (qty === 0) cart.delete(key);
+    else cart.set(key, { key, dishId: id, variantId: null, extraIds: [], qty, note: "" });
     persistCart();
-    const buy = $feed.querySelector(`[data-id="${CSS.escape(id)}"] .buy`);
-    if (buy) renderBuy(buy, dish);
+    refreshDishBuy(id);
     updateTray();
   }
 
   /* ---------- feed ---------- */
   function renderBuy(host, dish) {
-    host.replaceChildren(el("span", { class: "price", text: money(dish.price) }));
+    const t = T();
+    const minP = dishDisplayPrice(dish);
+    const priceLabel = (dish.variants && dish.variants.length > 1) ? `${t.from} ${money(minP)}` : money(minP);
+    host.replaceChildren(el("span", { class: "price", text: priceLabel }));
     if (dish.soldOut || !settings.orderingEnabled) return;
-    const qty = cart.get(dish.id) || 0;
+    const qty = dishCartQty(dish.id);
+    if (hasOptions(dish)) {
+      const btnText = qty ? `${t.choose} (${qty})` : t.order;
+      host.append(el("button", { class: "order", type: "button", text: btnText, onclick: () => dishOptionsSheet(dish) }));
+      return;
+    }
     if (!qty) {
-      host.append(el("button", { class: "order", type: "button", text: "Pedir", onclick: () => setQty(dish.id, 1) }));
+      host.append(el("button", { class: "order", type: "button", text: t.order, onclick: () => setQty(dish.id, 1) }));
     } else {
       host.append(el("div", { class: "stepper" }, [
         el("button", { type: "button", "aria-label": "Menos um", text: "−", onclick: () => setQty(dish.id, qty - 1) }),
@@ -236,7 +411,7 @@
     mediaList.forEach((m, idx) => {
       const slide = el("div", { class: `media-slide ${m.type}`, "data-idx": String(idx) });
       if (m.type === "image") {
-        slide.append(el("img", { src: m.url, alt: dish.name, loading: idx === 0 ? "eager" : "lazy", decoding: "async" }));
+        slide.append(el("img", { src: m.url, alt: dName(dish), loading: idx === 0 ? "eager" : "lazy", decoding: "async" }));
       } else if (m.type === "video" && !saveData) {
         const video = el("video", {
           muted: true, loop: true, playsinline: true, preload: "none", "data-src": m.url
@@ -263,14 +438,13 @@
       }, { passive: true });
     }
 
-    // Navegação lateral em telas de tablet e computador
     if (mediaList.length > 1) {
       const prev = el("button", {
-        class: "slide-nav prev", type: "button", "aria-label": "Foto anterior",
+        class: "slide-nav prev", type: "button", "aria-label": "Anterior",
         onclick: (e) => { e.stopPropagation(); slider.scrollBy({ left: -slider.clientWidth, behavior: "smooth" }); }
       }, [el("span", { html: "&#10094;" })]);
       const next = el("button", {
-        class: "slide-nav next", type: "button", "aria-label": "Próxima foto",
+        class: "slide-nav next", type: "button", "aria-label": "Próximo",
         onclick: (e) => { e.stopPropagation(); slider.scrollBy({ left: slider.clientWidth, behavior: "smooth" }); }
       }, [el("span", { html: "&#10095;" })]);
       media.append(prev, next);
@@ -280,19 +454,20 @@
   }
 
   function buildDish(dish) {
+    const t = T();
     const tags = el("div", { class: "tags" });
-    if (dish.soldOut) tags.append(el("span", { class: "tag out", text: "Esgotado" }));
-    if (dish.bestSeller) tags.append(el("span", { class: "tag hot", text: "Best seller" }));
-    for (const t of dish.tags || []) tags.append(el("span", { class: "tag", text: t }));
+    if (dish.soldOut) tags.append(el("span", { class: "tag out", text: t.soldOut }));
+    if (dish.bestSeller) tags.append(el("span", { class: "tag hot", text: t.bestSeller }));
+    for (const tg of dish.tags || []) tags.append(el("span", { class: "tag", text: tg }));
 
     const buy = el("div", { class: "buy" });
     renderBuy(buy, dish);
 
-    const detail = el("button", { class: "act", type: "button", "aria-label": `Ver detalhes de ${dish.name}`, onclick: () => dishDetailSheet(dish) },
-      [el("span", { class: "ico", html: ICON.info }), el("span", { text: "Detalhes" })]);
+    const detail = el("button", { class: "act", type: "button", "aria-label": `${t.details} — ${dName(dish)}`, onclick: () => dishDetailSheet(dish) },
+      [el("span", { class: "ico", html: ICON.info }), el("span", { text: t.details })]);
 
     const fav = el("button", {
-      class: "act", type: "button", "aria-pressed": String(Boolean(favs[dish.id])), "aria-label": `Guardar ${dish.name}`,
+      class: "act", type: "button", "aria-pressed": String(Boolean(favs[dish.id])), "aria-label": `${t.save} ${dName(dish)}`,
       onclick: (e) => {
         const on = !favs[dish.id];
         if (on) { favs[dish.id] = 1; bump(dish.id, "favs"); if (navigator.vibrate) navigator.vibrate(12); }
@@ -300,26 +475,27 @@
         store.set(`cf.fav.${slug}`, favs);
         e.currentTarget.setAttribute("aria-pressed", String(on));
       }
-    }, [el("span", { class: "ico", html: ICON.heart }), el("span", { text: "Guardar" })]);
+    }, [el("span", { class: "ico", html: ICON.heart }), el("span", { text: t.save })]);
 
-    const share = el("button", { class: "act", type: "button", "aria-label": `Partilhar ${dish.name}`, onclick: () => shareDish(dish) },
-      [el("span", { class: "ico", html: ICON.share }), el("span", { text: "Enviar" })]);
+    const share = el("button", { class: "act", type: "button", "aria-label": `${t.share} ${dName(dish)}`, onclick: () => shareDish(dish) },
+      [el("span", { class: "ico", html: ICON.share }), el("span", { text: t.share })]);
 
     const hasVid = Boolean((dish.videos && dish.videos.length) || dish.video);
-    const sound = el("button", { class: "sound", type: "button", "aria-label": "Ligar ou desligar o som", html: ICON.mute, onclick: toggleSound });
+    const sound = el("button", { class: "sound", type: "button", "aria-label": "Som / Sound", html: ICON.mute, onclick: toggleSound });
 
+    const desc = dDesc(dish);
     const info = el("div", { class: "info" }, [
       el("div", { class: "text" }, [
         tags.childElementCount ? tags : null,
-        el("h2", { class: "name", text: dish.name }),
-        dish.description ? el("p", { class: "desc", text: dish.description }) : null,
+        el("h2", { class: "name", text: dName(dish) }),
+        desc ? el("p", { class: "desc", text: desc }) : null,
         buy
       ]),
       el("div", { class: "side" }, [detail, fav, share])
     ]);
 
     const article = el("article", {
-      class: "dish" + (hasVid && !saveData ? " has-video" : ""), "data-id": dish.id, "data-cat": dish.category, id: `p-${dish.id}`, "aria-label": dish.name
+      class: "dish" + (hasVid && !saveData ? " has-video" : ""), "data-id": dish.id, "data-cat": dish.category, id: `p-${dish.id}`, "aria-label": dName(dish)
     }, [buildMedia(dish), el("div", { class: "shade" }), sound, info]);
     article.addEventListener("click", (e) => { if (!e.target.closest("button")) bump(dish.id, "taps"); });
     return article;
@@ -328,16 +504,97 @@
   async function shareDish(dish) {
     const url = `${location.origin}/r/${data.restaurant.slug}${mesa ? `?mesa=${mesa}` : ""}#${dish.id}`;
     try {
-      if (navigator.share) { await navigator.share({ title: `${dish.name} · ${data.restaurant.name}`, url }); return; }
+      if (navigator.share) { await navigator.share({ title: `${dName(dish)} · ${data.restaurant.name}`, url }); return; }
       await navigator.clipboard.writeText(url);
-      toast("Link copiado");
+      toast(T().linkCopied);
     } catch (_) { /* cancelado */ }
+  }
+
+  /* ---------- selector de variantes e extras ---------- */
+  function dishOptionsSheet(dish) {
+    const t = T();
+    openSheet(dName(dish), (body) => {
+      const variants = dish.variants || [];
+      const extras = dish.extras || [];
+      let selectedVariant = variants[0] ? variants[0].id : null;
+      const selectedExtras = new Set();
+      let qty = 1;
+
+      const calcUnit = () => {
+        const v = variants.find((x) => x.id === selectedVariant);
+        let p = v ? v.price : dish.price;
+        for (const eid of selectedExtras) {
+          const ex = extras.find((x) => x.id === eid);
+          if (ex) p += ex.price;
+        }
+        return p;
+      };
+
+      const desc = dDesc(dish);
+      if (desc) body.append(el("p", { class: "muted", text: desc }));
+
+      if (variants.length) {
+        const pills = el("div", { class: "opt-pills" });
+        const drawPills = () => {
+          pills.replaceChildren(...variants.map((v) => el("button", {
+            class: "opt-pill", type: "button", role: "radio",
+            "aria-checked": String(v.id === selectedVariant),
+            text: `${optName(v)} · ${money(v.price)}`,
+            onclick: () => { selectedVariant = v.id; drawPills(); updateBtn(); }
+          })));
+        };
+        drawPills();
+        body.append(el("div", { class: "opt-group" }, [el("p", { class: "opt-title", text: t.variantTitle }), pills]));
+      }
+
+      if (extras.length) {
+        const list = el("div", { class: "extra-list" });
+        for (const ex of extras) {
+          const cb = el("input", { type: "checkbox" });
+          cb.addEventListener("change", () => {
+            if (cb.checked) selectedExtras.add(ex.id); else selectedExtras.delete(ex.id);
+            updateBtn();
+          });
+          list.append(el("label", { class: "extra-item" }, [
+            el("span", { class: "e-left" }, [cb, optName(ex)]),
+            el("span", { class: "e-price", text: `+ ${money(ex.price)}` })
+          ]));
+        }
+        body.append(el("div", { class: "opt-group" }, [el("p", { class: "opt-title", text: t.extrasTitle }), list]));
+      }
+
+      const noteInput = el("input", { type: "text", maxlength: "120", placeholder: t.notesPh });
+      body.append(el("label", { class: "field" }, [el("span", { text: `${t.notes} (${t.optional})` }), noteInput]));
+
+      const qtyB = el("b", { text: "1" });
+      const stepperRow = el("div", { class: "detail-buy", style: "margin-top:16px" }, [
+        el("div", { class: "stepper", style: "background:var(--sheet-line);color:var(--sheet-fg)" }, [
+          el("button", { type: "button", text: "−", onclick: () => { if (qty > 1) { qty--; qtyB.textContent = String(qty); updateBtn(); } } }),
+          qtyB,
+          el("button", { type: "button", text: "+", onclick: () => { if (qty < 20) { qty++; qtyB.textContent = String(qty); updateBtn(); } } })
+        ])
+      ]);
+
+      const addBtn = el("button", { class: "order", type: "button" });
+      const updateBtn = () => {
+        addBtn.textContent = `${t.add} · ${money(calcUnit() * qty)}`;
+      };
+      updateBtn();
+      addBtn.addEventListener("click", () => {
+        addToCart(dish.id, { variantId: selectedVariant, extraIds: [...selectedExtras], qty, note: noteInput.value.trim() });
+        closeSheet();
+        toast(t.addedToast(dName(dish)));
+      });
+      stepperRow.append(addBtn);
+      body.append(stepperRow);
+    });
   }
 
   /* ---------- detalhes do prato ---------- */
   function dishDetailSheet(dish) {
+    const t = T();
     bump(dish.id, "taps");
-    openSheet(dish.name, (body) => {
+    openSheet(dName(dish), (body) => {
       const hero = el("div", { class: "detail-hero" });
       hero.style.setProperty("--c1", dish.colors?.[0] || "#222");
       hero.style.setProperty("--c2", dish.colors?.[1] || "#555");
@@ -353,7 +610,7 @@
         mediaList.forEach((m, idx) => {
           const slide = el("div", { class: "detail-slide" });
           if (m.type === "image") {
-            slide.append(el("img", { src: m.url, alt: dish.name }));
+            slide.append(el("img", { src: m.url, alt: dName(dish) }));
           } else if (m.type === "video") {
             const v = el("video", {
               src: m.url, controls: true, playsinline: true, muted: false, preload: "metadata"
@@ -381,91 +638,100 @@
       }
       body.append(hero);
 
-      // tags
-      if (dish.soldOut || dish.bestSeller || (dish.tags && dish.tags.length)) {
+      if (dish.soldOut || dish.bestSeller || (dish.tags && dish.tags.length) || dish.schedule?.enabled) {
         const tags = el("div", { class: "tags", style: "margin: 14px 0 8px;" });
-        if (dish.soldOut) tags.append(el("span", { class: "tag out", text: "Esgotado" }));
-        if (dish.bestSeller) tags.append(el("span", { class: "tag hot", text: "Best seller" }));
-        for (const t of dish.tags || []) tags.append(el("span", { class: "tag", text: t }));
+        if (dish.soldOut) tags.append(el("span", { class: "tag out", text: t.soldOut }));
+        if (dish.bestSeller) tags.append(el("span", { class: "tag hot", text: t.bestSeller }));
+        if (dish.schedule?.enabled) tags.append(el("span", { class: "tag", text: t.availableHours(dish.schedule.start, dish.schedule.end) }));
+        for (const tg of dish.tags || []) tags.append(el("span", { class: "tag", text: tg }));
         body.append(tags);
       }
 
-      // descrição
-      if (dish.description) {
-        body.append(el("p", { class: "detail-desc", text: dish.description }));
+      const desc = dDesc(dish);
+      if (desc) {
+        body.append(el("p", { class: "detail-desc", text: desc }));
       }
 
-      // linha de compra: preço + botão pedir
+      if (hasOptions(dish)) {
+        const previewBox = el("div", { class: "detail-opts-preview" });
+        if (dish.variants?.length) {
+          previewBox.append(el("div", { text: `${t.variantTitle}: ${dish.variants.map((v) => `${optName(v)} (${money(v.price)})`).join(" · ")}` }));
+        }
+        if (dish.extras?.length) {
+          previewBox.append(el("div", { class: "muted", style: "margin-top:4px", text: `${t.extrasTitle}: ${dish.extras.map((e) => `${optName(e)} (+${money(e.price)})`).join(" · ")}` }));
+        }
+        body.append(previewBox);
+      }
+
       const buyRow = el("div", { class: "detail-buy" });
-      buyRow.append(el("span", { class: "detail-price", text: money(dish.price) }));
+      buyRow.append(el("span", { class: "detail-price", text: money(dishDisplayPrice(dish)) }));
       if (!dish.soldOut && settings.orderingEnabled) {
-        const qty = cart.get(dish.id) || 0;
-        if (!qty) {
+        if (hasOptions(dish)) {
           buyRow.append(el("button", {
-            class: "order", type: "button", text: "Adicionar ao pedido",
-            onclick: () => { setQty(dish.id, 1); closeSheet(); toast(`${dish.name} adicionado!`); }
+            class: "order", type: "button", text: t.choose,
+            onclick: () => dishOptionsSheet(dish)
           }));
         } else {
-          buyRow.append(el("div", { class: "stepper" }, [
-            el("button", { type: "button", "aria-label": "Menos um", text: "−", onclick: () => setQty(dish.id, qty - 1) }),
-            el("b", { text: String(qty) }),
-            el("button", { type: "button", "aria-label": "Mais um", text: "+", onclick: () => setQty(dish.id, qty + 1) })
-          ]));
+          const qty = dishCartQty(dish.id);
+          if (!qty) {
+            buyRow.append(el("button", {
+              class: "order", type: "button", text: t.addToOrder,
+              onclick: () => { setQty(dish.id, 1); closeSheet(); toast(t.addedToast(dName(dish))); }
+            }));
+          } else {
+            buyRow.append(el("div", { class: "stepper" }, [
+              el("button", { type: "button", "aria-label": "Menos um", text: "−", onclick: () => { setQty(dish.id, qty - 1); dishDetailSheet(dish); } }),
+              el("b", { text: String(qty) }),
+              el("button", { type: "button", "aria-label": "Mais um", text: "+", onclick: () => { setQty(dish.id, qty + 1); dishDetailSheet(dish); } })
+            ]));
+          }
         }
       }
       body.append(buyRow);
 
-      const shareBtn = el("button", {
+      body.append(el("button", {
         class: "btn ghost", type: "button",
-        text: "Enviar este prato",
+        text: t.shareDish,
         onclick: () => shareDish(dish)
-      });
-      body.append(shareBtn);
+      }));
     });
   }
 
   /* ---------- chamar garçom ---------- */
   let waiterCooldown = false;
-  const WAITER_REASONS = [
-    { label: "Atendimento", icon: "🙋" },
-    { label: "Pedir a conta", icon: "🧾" },
-    { label: "Pagar no cartão / POS", icon: "💳" },
-    { label: "Mais água / copos", icon: "💧" },
-    { label: "Talheres / guardanapos", icon: "🍴" },
-    { label: "Limpar a mesa", icon: "🧽" }
-  ];
 
   function callWaiterSheet() {
-    openSheet("Chamar garçom", (body) => {
+    const t = T();
+    openSheet(t.callWaiter, (body) => {
       let currentMesa = activeMesa || mesa || store.get(`cf.mesa.${slug}`, "");
       let mesaInput;
       if (!currentMesa) {
         mesaInput = el("input", { type: "text", maxlength: "12", placeholder: "Ex: 4 ou mesaum", autocomplete: "off" });
         body.append(
-          el("p", { text: "Indica o número ou nome da tua mesa para o garçom saber onde ir:" }),
-          el("label", { class: "field" }, [el("span", { text: "Mesa *" }), mesaInput])
+          el("p", { text: t.mesaHint }),
+          el("label", { class: "field" }, [el("span", { text: `${t.mesa} *` }), mesaInput])
         );
       } else {
-        body.append(el("p", { class: "muted", text: `Mesa ${currentMesa} selecionada.` }));
+        body.append(el("p", { class: "muted", text: t.mesaSelected(currentMesa) }));
       }
 
-      body.append(el("p", { style: "font-weight:700; margin:12px 0 6px;", text: "O que precisas?" }));
+      body.append(el("p", { style: "font-weight:700; margin:12px 0 6px;", text: t.whatNeed }));
 
-      let selectedReason = WAITER_REASONS[0].label;
+      let selectedReason = t.reasons[0];
       const optButtons = [];
 
       const updateConfirmBtn = () => {
-        const mesaPart = currentMesa ? ` · Mesa ${currentMesa}` : "";
-        btn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px;justify-content:center">${ICON.bell} Chamar garçom (${selectedReason})${mesaPart}</span>`;
+        const mesaPart = currentMesa ? ` · ${t.mesa} ${currentMesa}` : "";
+        btn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px;justify-content:center">${ICON.bell} ${t.callWaiter} (${selectedReason.label})${mesaPart}</span>`;
       };
 
       const grid = el("div", { class: "waiter-options-grid" });
-      WAITER_REASONS.forEach((r, idx) => {
+      t.reasons.forEach((r, idx) => {
         const optBtn = el("button", {
           class: "waiter-opt-btn" + (idx === 0 ? " active" : ""),
           type: "button",
           onclick: () => {
-            selectedReason = r.label;
+            selectedReason = r;
             optButtons.forEach((b) => b.classList.remove("active"));
             optBtn.classList.add("active");
             updateConfirmBtn();
@@ -479,49 +745,47 @@
       });
       body.append(grid);
 
-      const btn = el("button", {
-        class: "btn", type: "button"
-      });
+      const btn = el("button", { class: "btn", type: "button" });
       updateConfirmBtn();
 
       if (waiterCooldown) {
         btn.disabled = true;
-        btn.textContent = "Garçom já chamado";
+        btn.textContent = t.alreadyCalled;
       }
       btn.addEventListener("click", async (e) => {
         if (e) e.preventDefault();
-        if (preview) { toast("Pré-visualização: o sinal não é enviado"); return; }
+        if (preview) { toast(t.previewNoWaiter); return; }
         if (waiterCooldown) return;
         const targetMesa = (currentMesa || mesaInput?.value || "").trim().replace(/[^\w-]/g, "");
         if (!targetMesa) {
-          toast("Por favor indica o número ou nome da tua mesa.");
+          toast(t.askMesaToast);
           mesaInput?.focus();
           return;
         }
         if (!currentMesa) {
           activeMesa = targetMesa;
           store.set(`cf.mesa.${slug}`, targetMesa);
-          $("mesaLabel").textContent = `· Mesa ${targetMesa}`;
+          $("mesaLabel").textContent = `· ${t.mesa} ${targetMesa}`;
           currentMesa = targetMesa;
         }
         btn.disabled = true;
-        btn.textContent = "A avisar o garçom…";
+        btn.textContent = t.notifying;
         try {
           await api("/api/call-waiter", {
             method: "POST",
-            body: { restaurantId: data.restaurant.id, mesa: targetMesa, note: selectedReason }
+            body: { restaurantId: data.restaurant.id, mesa: targetMesa, note: selectedReason.label }
           });
           waiterCooldown = true;
-          toast(`✔ Garçom avisado (${selectedReason}) para a mesa ${targetMesa}!`);
+          toast(t.calledToast(selectedReason.label, targetMesa));
           if (navigator.vibrate) {
             try { navigator.vibrate([80, 40, 80]); } catch (_) {}
           }
           closeSheet();
-          setTimeout(() => { waiterCooldown = false; }, 60_000); // 60s cooldown
+          setTimeout(() => { waiterCooldown = false; }, 60_000);
         } catch (err) {
-          toast(err.message || "Erro ao chamar garçom.");
+          toast(err.message);
           btn.disabled = false;
-          btn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px;justify-content:center">${ICON.bell} Tentar de novo</span>`;
+          btn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:8px;justify-content:center">${ICON.bell} ${t.tryAgain}</span>`;
         }
       });
       body.append(btn);
@@ -538,9 +802,10 @@
   let chipDefs = [];
 
   function renderChips() {
+    const t = T();
     chipDefs = [];
-    if (data.dishes.some((d) => d.bestSeller)) chipDefs.push({ id: "__best", label: "Best seller", first: data.dishes.find((d) => d.bestSeller) });
-    for (const c of data.categories) chipDefs.push({ id: c.id, label: c.label, first: data.dishes.find((d) => d.category === c.id) });
+    if (data.dishes.some((d) => d.bestSeller)) chipDefs.push({ id: "__best", label: t.bestSeller, first: data.dishes.find((d) => d.bestSeller) });
+    for (const c of data.categories) chipDefs.push({ id: c.id, label: cLabel(c), first: data.dishes.find((d) => d.category === c.id) });
     $chips.replaceChildren(...chipDefs.filter((c) => c.first).map((c) => el("button", {
       class: "chip", type: "button", "data-cat": c.id, text: c.label,
       onclick: () => {
@@ -632,57 +897,88 @@
   }
 
   function infoSheet() {
+    const t = T();
     openSheet(data.restaurant.name, (body) => {
-      if (settings.welcome) body.append(el("p", { text: settings.welcome }));
+      const welcomeTxt = pick(settings.welcome, settings.welcomeEn);
+      if (welcomeTxt) body.append(el("p", { text: welcomeTxt }));
       const currentM = activeMesa || mesa || store.get(`cf.mesa.${slug}`, "");
-      if (currentM) body.append(el("p", { class: "muted", text: `Estás na mesa ${currentM}. Os pedidos chegam diretamente à cozinha.` }));
-      if (settings.orderingEnabled) body.append(el("button", { class: "btn", type: "button", text: "Os meus pedidos", onclick: ordersSheet }));
+      if (currentM) body.append(el("p", { class: "muted", text: t.infoMesa(currentM) }));
+      if (settings.orderingEnabled) body.append(el("button", { class: "btn", type: "button", text: t.myOrders, onclick: ordersSheet }));
       body.append(el("button", {
         class: "btn ghost", type: "button",
-        html: `<span style="display:inline-flex;align-items:center;gap:8px;justify-content:center">${ICON.bell} Chamar garçom</span>`,
+        html: `<span style="display:inline-flex;align-items:center;gap:8px;justify-content:center">${ICON.bell} ${t.callWaiter}</span>`,
         onclick: () => callWaiterSheet()
       }));
-      if (settings.whatsapp) body.append(el("a", { class: "btn ghost", href: `https://wa.me/${settings.whatsapp}`, target: "_blank", rel: "noopener", text: "Falar no WhatsApp" }));
+      if (settings.whatsapp) body.append(el("a", { class: "btn ghost", href: `https://wa.me/${settings.whatsapp}`, target: "_blank", rel: "noopener", text: t.whatsapp }));
       if (settings.instagram) body.append(el("a", { class: "btn ghost", href: `https://instagram.com/${settings.instagram}`, target: "_blank", rel: "noopener", text: `Instagram @${settings.instagram}` }));
     });
   }
 
   /* ---------- bandeja e pedidos ---------- */
+  function entrySubtitle(entry, dish) {
+    const parts = [];
+    if (entry.variantId && Array.isArray(dish.variants)) {
+      const v = dish.variants.find((x) => x.id === entry.variantId);
+      if (v) parts.push(optName(v));
+    }
+    if (Array.isArray(entry.extraIds) && Array.isArray(dish.extras)) {
+      for (const eid of entry.extraIds) {
+        const ex = dish.extras.find((x) => x.id === eid);
+        if (ex) parts.push(`+ ${optName(ex)}`);
+      }
+    }
+    if (entry.note) parts.push(entry.note);
+    return parts.join(" · ");
+  }
+
   function traySheet() {
-    openSheet("O teu pedido", (body) => {
+    const t = T();
+    openSheet(t.yourOrder, (body) => {
       const render = () => {
         if (!cart.size) { closeSheet(); return; }
         body.replaceChildren();
-        for (const [id, qty] of cart) {
-          const d = byId.get(id);
+        for (const [key, entry] of cart) {
+          const d = byId.get(entry.dishId);
           if (!d) continue;
+          const sub = entrySubtitle(entry, d);
+          const unit = itemUnitPrice(entry);
           body.append(el("div", { class: "line" }, [
-            el("span", { class: "n", text: d.name }),
-            el("span", { class: "t", text: money(d.price * qty) }),
+            el("span", { class: "n" }, [
+              dName(d),
+              sub ? el("small", { class: "tray-sub", text: sub }) : null
+            ]),
+            el("span", { class: "t", text: money(unit * entry.qty) }),
             el("div", { class: "stepper" }, [
-              el("button", { type: "button", "aria-label": "Menos um", text: "−", onclick: () => { setQty(id, qty - 1); render(); } }),
-              el("b", { text: String(qty) }),
-              el("button", { type: "button", "aria-label": "Mais um", text: "+", onclick: () => { setQty(id, qty + 1); render(); } })
+              el("button", { type: "button", "aria-label": "Menos um", text: "−", onclick: () => { setCartEntryQty(key, entry.qty - 1); render(); } }),
+              el("b", { text: String(entry.qty) }),
+              el("button", { type: "button", "aria-label": "Mais um", text: "+", onclick: () => { setCartEntryQty(key, entry.qty + 1); render(); } })
             ])
           ]));
         }
-        body.append(el("div", { class: "total" }, [el("span", { text: "Total" }), el("span", { text: money(cartTotal()) })]));
-        if (settings.minOrder > cartTotal()) body.append(el("p", { class: "muted", text: `Pedido mínimo: ${money(settings.minOrder)}` }));
-        const name = el("input", { type: "text", maxlength: "40", autocomplete: "given-name", placeholder: "Opcional" });
-        const note = el("textarea", { rows: "2", maxlength: "200", placeholder: "Sem cebola, bem passado…" });
+        body.append(el("div", { class: "total" }, [el("span", { text: t.total }), el("span", { text: money(cartTotal()) })]));
+        if (settings.minOrder > cartTotal()) body.append(el("p", { class: "muted", text: `${t.minOrder}: ${money(settings.minOrder)}` }));
+        const name = el("input", { type: "text", maxlength: "40", autocomplete: "given-name", placeholder: t.optional });
+        const note = el("textarea", { rows: "2", maxlength: "200", placeholder: t.notesPh });
         body.append(
-          el("label", { class: "field" }, [el("span", { text: "O teu nome" }), name]),
-          el("label", { class: "field" }, [el("span", { text: "Observações" }), note])
+          el("label", { class: "field" }, [el("span", { text: t.yourName }), name]),
+          el("label", { class: "field" }, [el("span", { text: t.notes }), note])
         );
-        const send = el("button", { class: "btn", type: "button", text: mesa ? `Enviar à cozinha · Mesa ${mesa}` : "Enviar à cozinha" });
+        const send = el("button", { class: "btn", type: "button", text: mesa ? `${t.sendKitchen} · ${t.mesa} ${mesa}` : t.sendKitchen });
         send.addEventListener("click", async () => {
-          if (preview) { toast("Pré-visualização: o pedido não é enviado"); return; }
+          if (preview) { toast(t.previewNoOrder); return; }
           send.disabled = true;
-          send.textContent = "A enviar…";
+          send.textContent = t.sending;
           try {
+            const payloadItems = [...cart.values()].map((entry) => ({
+              dishId: entry.dishId,
+              qty: entry.qty,
+              ...(entry.variantId ? { variantId: entry.variantId } : {}),
+              ...(entry.extraIds?.length ? { extraIds: entry.extraIds } : {}),
+              ...(entry.note ? { note: entry.note } : {})
+            }));
             const out = await api("/api/orders", {
               method: "POST",
-              body: { restaurantId: data.restaurant.id, sessionId, mesa, name: name.value, note: note.value, items: [...cart].map(([dishId, qty]) => ({ dishId, qty })) }
+              body: { restaurantId: data.restaurant.id, sessionId, mesa: activeMesa || mesa, name: name.value, note: note.value, items: payloadItems }
             });
             cart = new Map();
             persistCart();
@@ -693,7 +989,7 @@
           } catch (err) {
             toast(err.message);
             send.disabled = false;
-            send.textContent = "Tentar de novo";
+            send.textContent = t.tryAgain;
           }
         });
         body.append(send);
@@ -714,7 +1010,7 @@
         const ready = myOrders.find((o) => o.status === "pronto");
         if (ready && !store.get(`cf.ready.${ready.id}`, false)) {
           store.set(`cf.ready.${ready.id}`, true);
-          toast(`Pedido ${ready.code} pronto!`);
+          toast(T().orderReady(ready.code));
           if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
         }
       }
@@ -722,27 +1018,30 @@
   }
 
   function ordersSheet(silent = false) {
+    const t = T();
     ordersSheetOpen = true;
+    const stepOf = { novo: 0, preparo: 1, pronto: 2, entregue: 3, cancelado: -1 };
     const build = (body) => {
-      if (!myOrders.length) { body.append(el("p", { class: "muted", text: "Ainda não fizeste nenhum pedido." })); return; }
+      if (!myOrders.length) { body.append(el("p", { class: "muted", text: t.noOrders })); return; }
       for (const o of myOrders) {
-        const st = STATUS[o.status] || STATUS.novo;
+        const stStep = stepOf[o.status] ?? 0;
+        const stLabel = t.status[o.status] || t.status.novo;
         const card = el("div", { class: "order-card" }, [
-          el("div", { class: "row" }, [el("span", { class: "code", text: o.code }), el("span", { class: "status-pill", text: st.label })]),
+          el("div", { class: "row" }, [el("span", { class: "code", text: o.code }), el("span", { class: "status-pill", text: stLabel })]),
           el("ul", {}, o.items.map((i) => el("li", { text: `${i.qty}× ${i.name}` }))),
-          el("div", { class: "row" }, [el("span", { class: "muted", text: o.mesa ? `Mesa ${o.mesa}` : "Sem mesa" }), el("b", { text: money(o.total) })])
+          el("div", { class: "row" }, [el("span", { class: "muted", text: o.mesa ? `${t.mesa} ${o.mesa}` : t.noMesa }), el("b", { text: money(o.total) })])
         ]);
-        if (st.step >= 0) {
+        if (stStep >= 0) {
           card.append(
-            el("div", { class: "steps" }, [0, 1, 2, 3].map((i) => el("i", { class: (i <= st.step ? "on" : "") + (i === st.step ? " active-step" : "") }))),
-            el("div", { class: "steps-l" }, ["Recebido", "Preparo", "Pronto", "Entregue"].map((t, idx) => el("span", { class: idx === st.step ? "active" : "", text: t })))
+            el("div", { class: "steps" }, [0, 1, 2, 3].map((i) => el("i", { class: (i <= stStep ? "on" : "") + (i === stStep ? " active-step" : "") }))),
+            el("div", { class: "steps-l" }, t.steps.map((lbl, idx) => el("span", { class: idx === stStep ? "active" : "", text: lbl })))
           );
         }
         if (o.status === "novo" && Date.now() - o.createdAt < 180_000) {
           card.append(el("button", {
-            class: "btn ghost", type: "button", text: "Cancelar pedido",
+            class: "btn ghost", type: "button", text: t.cancelOrder,
             onclick: async () => {
-              try { await api(`/api/orders/${o.id}/cancel`, { method: "POST", body: { sessionId } }); toast("Pedido cancelado"); refreshOrders(); }
+              try { await api(`/api/orders/${o.id}/cancel`, { method: "POST", body: { sessionId } }); toast(t.orderCancelled); refreshOrders(); }
               catch (err) { toast(err.message); }
             }
           }));
@@ -756,27 +1055,49 @@
       build(body);
       return;
     }
-    openSheet("Os meus pedidos", build);
+    openSheet(t.myOrders, build);
     ordersSheetOpen = true;
     refreshOrders();
   }
 
   function updateTray() {
+    const t = T();
     const n = cartCount();
     const active = myOrders.find((o) => ["novo", "preparo", "pronto"].includes(o.status));
 
     if (n) {
       $tray.hidden = false;
       $tray.onclick = traySheet;
-      $tray.replaceChildren(el("span", { text: `Ver pedido · ${n} ${n === 1 ? "item" : "itens"}` }), el("span", { text: money(cartTotal()) }));
+      $tray.replaceChildren(el("span", { text: `${t.viewOrder} · ${n} ${n === 1 ? t.item : t.items}` }), el("span", { text: money(cartTotal()) }));
     } else if (active) {
       $tray.hidden = false;
       $tray.onclick = () => ordersSheet();
-      $tray.replaceChildren(el("span", { text: `Pedido ${active.code}` }), el("span", { text: STATUS[active.status].label }));
+      $tray.replaceChildren(el("span", { text: `${t.orderTitle} ${active.code}` }), el("span", { text: t.status[active.status] || active.status }));
     } else {
       $tray.hidden = true;
     }
     document.body.classList.toggle("has-tray", !$tray.hidden);
+  }
+
+  function renderAllFeed() {
+    if (!data) return;
+    if (!data.dishes.length) {
+      $feed.replaceChildren(el("div", { class: "dish" }, [el("div", { class: "empty", text: T().emptyMenu })]));
+      renderChips();
+      updateTray();
+      return;
+    }
+    const order = data.categories.map((c) => c.id);
+    const sorted = [...data.dishes].sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
+    $feed.replaceChildren(...sorted.map(buildDish));
+    renderChips();
+    observe();
+    updateTray();
+  }
+
+  function syncLangBtn() {
+    if ($langBtn) $langBtn.textContent = lang === "en" ? "EN" : "PT";
+    document.documentElement.lang = lang === "en" ? "en" : "pt";
   }
 
   /* ---------- arranque ---------- */
@@ -790,16 +1111,33 @@
       return;
     }
     settings = data.restaurant.settings;
+    if (!lang) lang = settings.defaultLang === "en" ? "en" : "pt";
+    syncLangBtn();
+
+    const man = document.querySelector('link[rel="manifest"]');
+    if (man && data.restaurant.slug) man.setAttribute("href", `/r/${encodeURIComponent(data.restaurant.slug)}/manifest.webmanifest`);
+
     for (const d of data.dishes) byId.set(d.id, d);
-    // limpa do carrinho pratos que já não existem ou esgotaram
-    for (const id of [...cart.keys()]) if (!byId.has(id) || byId.get(id).soldOut) cart.delete(id);
+    for (const [key, entry] of [...cart.entries()]) {
+      if (!byId.has(entry.dishId) || byId.get(entry.dishId).soldOut) cart.delete(key);
+    }
 
     applyTheme(settings);
     document.title = data.restaurant.name;
     $("brandName").textContent = data.restaurant.name;
     const initialMesa = activeMesa || mesa || store.get(`cf.mesa.${slug}`, "");
-    if (initialMesa) $("mesaLabel").textContent = `· Mesa ${initialMesa}`;
+    if (initialMesa) $("mesaLabel").textContent = `· ${T().mesa} ${initialMesa}`;
     $("infoBtn").addEventListener("click", infoSheet);
+
+    if ($langBtn) {
+      $langBtn.addEventListener("click", () => {
+        lang = lang === "en" ? "pt" : "en";
+        store.set("cf.lang", lang);
+        syncLangBtn();
+        if (initialMesa) $("mesaLabel").textContent = `· ${T().mesa} ${initialMesa}`;
+        renderAllFeed();
+      });
+    }
 
     if ($waiterBtn) {
       $waiterBtn.addEventListener("click", (e) => {
@@ -808,17 +1146,7 @@
       });
     }
 
-    if (!data.dishes.length) {
-      $feed.replaceChildren(el("div", { class: "dish" }, [el("div", { class: "empty", text: "O cardápio ainda está vazio. Volta daqui a pouco." })]));
-      return;
-    }
-
-    const order = data.categories.map((c) => c.id);
-    const sorted = [...data.dishes].sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
-    $feed.replaceChildren(...sorted.map(buildDish));
-    renderChips();
-    observe();
-    updateTray();
+    renderAllFeed();
 
     if (location.hash.length > 1) $(`p-${decodeURIComponent(location.hash.slice(1))}`)?.scrollIntoView({ block: "start" });
 

@@ -36,6 +36,15 @@ svg { display: block; }
 .round:active { transform: scale(.9); }
 .round svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .round * { pointer-events: none; }
+.lang-btn {
+  pointer-events: auto; display: inline-flex; align-items: center; justify-content: center;
+  height: 38px; padding: 0 11px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--glass-line); background: var(--glass); color: var(--glass-fg);
+  font-size: .78rem; font-weight: 800; letter-spacing: .04em;
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.lang-btn:active { transform: scale(.92); }
 
 .chips { display: flex; gap: 8px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
 .chips::-webkit-scrollbar { display: none; }
@@ -324,6 +333,30 @@ body.sheet-open .traybar {
   font-size: 1.6rem;
   line-height: 1;
 }
+
+/* ---------- Variantes e extras do prato ---------- */
+.opt-group { margin: 14px 0; }
+.opt-title { font-size: .82rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--sheet-muted); margin: 0 0 8px; }
+.opt-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px;
+  border-radius: var(--pill); border: 1px solid var(--sheet-line); background: transparent;
+  color: var(--sheet-fg); font-weight: 700; font-size: .88rem; cursor: pointer;
+}
+.opt-pill[aria-checked="true"] {
+  background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+}
+.extra-list { display: grid; gap: 8px; }
+.extra-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 14px; border-radius: var(--card-radius); border: 1px solid var(--sheet-line);
+  cursor: pointer; user-select: none;
+}
+.extra-item input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+.extra-item .e-left { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: .92rem; }
+.extra-item .e-price { font-weight: 700; font-size: .88rem; color: var(--sheet-muted); font-variant-numeric: tabular-nums; }
+.tray-sub { display: block; font-size: .78rem; color: var(--sheet-muted); font-weight: 400; margin-top: 2px; }
+.detail-opts-preview { margin: 12px 0; padding: 10px 12px; border-radius: var(--card-radius); border: 1px solid var(--sheet-line); font-size: .86rem; }
 
 /* ---------- Sheet detalhe do prato ---------- */
 .detail-hero {

@@ -4,8 +4,8 @@
  * - Imagens (/media): cache primeiro. Vídeos e pedidos parciais (Range) passam direto.
  * - Painel e restante API: nunca em cache.
  */
-const VERSION = "cardapio-v8";
-const SHELL = ["/index.html", "/styles.css?v=8", "/themes.css?v=8", "/app.js?v=8", "/icon.svg", "/manifest.webmanifest"];
+const VERSION = "cardapio-v9";
+const SHELL = ["/index.html", "/styles.css?v=9", "/themes.css?v=9", "/app.js?v=9", "/icon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)));
@@ -27,7 +27,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== location.origin) return;
   const p = url.pathname;
 
-  if (p.startsWith("/painel") || p === "/health" || p.startsWith("/api/") && p !== "/api/menu") return;
+  if (p.startsWith("/painel") || p.startsWith("/admin") || p === "/health" || (p.startsWith("/api/") && p !== "/api/menu")) return;
 
   if (p === "/api/menu") return void event.respondWith(networkFirst(req));
 

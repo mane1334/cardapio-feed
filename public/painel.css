@@ -298,6 +298,39 @@ details.guide ol { padding-left: 20px; }
   .dish-head .sw { grid-column: 1 / -1; }
 }
 
+/* ---------- Variantes, Extras, Horário, Equipa e Admin SaaS ---------- */
+.opt-box {
+  background: var(--soft); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; display: grid; gap: 8px;
+}
+.opt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.opt-head b { font-size: .88rem; }
+.opt-row {
+  display: grid; grid-template-columns: 1fr 1fr 110px auto; gap: 8px; align-items: center;
+}
+.day-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.day-chip {
+  padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface);
+  cursor: pointer; font-size: .78rem; font-weight: 700; color: var(--muted);
+}
+.day-chip[aria-pressed="true"] { background: var(--forest); border-color: var(--forest); color: #fff; }
+.team-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 0; border-bottom: 1px solid var(--line);
+}
+.team-row:last-child { border-bottom: 0; }
+.admin-table { display: grid; gap: 12px; }
+.admin-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px; box-shadow: var(--shadow); display: grid; gap: 10px;
+}
+.admin-card.suspended { border-color: var(--danger); background: #fffafa; }
+.admin-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .85rem; color: var(--muted); }
+.admin-meta b { color: var(--ink); }
+@media (max-width: 680px) {
+  .opt-row { grid-template-columns: 1fr 1fr; }
+}
+
 /* Impressão: só o conteúdo de #printArea */
 @media print {
   body > *:not(#printArea) { display: none !important; }

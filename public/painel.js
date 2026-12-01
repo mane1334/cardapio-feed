@@ -5,8 +5,19 @@
   const $ = (id) => document.getElementById(id);
   const TABS = [
     ["pedidos", "Pedidos"], ["garcom", "Garçom"], ["metricas", "Métricas"], ["cardapio", "Cardápio"],
-    ["mesas", "Mesas e QR"], ["aparencia", "Aparência"], ["conta", "Conta"]
+    ["mesas", "Mesas e QR"], ["aparencia", "Aparência"], ["equipa", "Equipa"], ["conta", "Conta"]
   ];
+  const ROLE_TABS = {
+    dono: ["pedidos", "garcom", "metricas", "cardapio", "mesas", "aparencia", "equipa", "conta"],
+    cozinha: ["pedidos", "conta"],
+    garcom: ["pedidos", "garcom", "conta"]
+  };
+  const ROLE_LABEL = { dono: "Dono", cozinha: "Cozinha", garcom: "Garçom" };
+  const DAYS_PT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  const allowedTabs = () => {
+    const allow = ROLE_TABS[S.user?.role || "dono"] || ROLE_TABS.dono;
+    return TABS.filter(([id]) => allow.includes(id));
+  };
   const THEMES = [
     { id: "noite", name: "Noite", desc: "Escuro e cinematográfico, letra itálica.", bg: "#0b0b0b", ink: "#f6f1ea", accent: "#ff7a3d", card: "transparent" },
     { id: "creme", name: "Creme", desc: "Claro e editorial, cartão creme sobre a foto.", bg: "#fbf6ea", ink: "#17301f", accent: "#1f5b3a", card: "#fbf6ea" },
@@ -172,16 +183,111 @@
       } catch (ex) { err.textContent = ex.message; submit.disabled = false; }
     });
     clear(root);
-    root.append(el("div", { class: "box card" }, [
-      el("h1", { text: "Cardápio em Feed" }),
-      el("p", { class: "muted", text: isReg ? "Cria a conta do teu restaurante. Em poucos minutos tens o cardápio no ar." : "Entra para ver pedidos, métricas e editar o cardápio." }),
-      form,
+    const links = [
       el("p", { class: "small", style: "margin:14px 0 0" }, [
         isReg ? "Já tens conta? " : "Ainda não tens conta? ",
         el("button", { class: "link-btn", type: "button", text: isReg ? "Entrar" : "Criar conta", onclick: () => showLogin(isReg ? "login" : "register") })
       ])
+    ];
+    if (!isReg) {
+      links.push(el("p", { class: "small", style: "margin:8px 0 0" }, [
+        el("button", { class: "link-btn", type: "button", text: "Esqueci a senha", onclick: () => showForgot() })
+      ]));
+    }
+    root.append(el("div", { class: "box card" }, [
+      el("h1", { text: "Cardápio em Feed" }),
+      el("p", { class: "muted", text: isReg ? "Cria a conta do teu restaurante. Em poucos minutos tens o cardápio no ar." : "Entra para ver pedidos, métricas e editar o cardápio." }),
+      form,
+      ...links
     ]));
     (isReg ? name : email).focus();
+  }
+
+  function showForgot() {
+    $("app").hidden = true;
+    const root = $("login");
+    root.hidden = false;
+    const err = el("div", { class: "err", role: "alert" });
+    const okBox = el("div", { class: "hint", hidden: true });
+    const email = el("input", { type: "email", autocomplete: "email", required: true, placeholder: "tu@restaurante.co.mz" });
+    const submit = el("button", { class: "btn primary", type: "submit", text: "Enviar recuperação" });
+    const form = el("form", { novalidate: true }, [
+      el("label", { class: "f" }, [el("span", { text: "Email da conta" }), email]),
+      err, submit, okBox
+    ]);
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      err.textContent = ""; okBox.hidden = true;
+      submit.disabled = true;
+      try {
+        const out = await fetch("/api/auth/forgot", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.value })
+        });
+        const json = await out.json().catch(() => ({}));
+        if (!out.ok) throw new Error(json.error || "Não foi possível enviar.");
+        okBox.hidden = false;
+        okBox.replaceChildren(el("p", { style: "margin:0", text: json.message || "Instruções enviadas." }));
+        if (json.previewResetUrl) {
+          okBox.append(el("div", { style: "margin-top:8px" }, [
+            el("a", { class: "btn sm primary", href: json.previewResetUrl, text: "Abrir link de recuperação (demo)" })
+          ]));
+        }
+      } catch (ex) { err.textContent = ex.message; }
+      finally { submit.disabled = false; }
+    });
+    clear(root);
+    root.append(el("div", { class: "box card" }, [
+      el("h1", { text: "Recuperar senha" }),
+      el("p", { class: "muted", text: "Indica o teu email. Se tiveres email configurado enviamos o link; caso contrário podes pedir o link ao administrador SaaS." }),
+      form,
+      el("p", { class: "small", style: "margin:14px 0 0" }, [
+        el("button", { class: "link-btn", type: "button", text: "← Voltar ao login", onclick: () => showLogin("login") })
+      ])
+    ]));
+    email.focus();
+  }
+
+  function showReset(token) {
+    $("app").hidden = true;
+    const root = $("login");
+    root.hidden = false;
+    const err = el("div", { class: "err", role: "alert" });
+    const p1 = el("input", { type: "password", autocomplete: "new-password", required: true, minlength: "8", placeholder: "Pelo menos 8 caracteres" });
+    const p2 = el("input", { type: "password", autocomplete: "new-password", required: true, minlength: "8", placeholder: "Repete a nova senha" });
+    const submit = el("button", { class: "btn primary", type: "submit", text: "Guardar nova senha" });
+    const form = el("form", { novalidate: true }, [
+      el("label", { class: "f" }, [el("span", { text: "Nova senha" }), p1]),
+      el("label", { class: "f" }, [el("span", { text: "Confirmar senha" }), p2]),
+      err, submit
+    ]);
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      err.textContent = "";
+      if (p1.value !== p2.value) { err.textContent = "As senhas não coincidem."; return; }
+      submit.disabled = true;
+      try {
+        const out = await fetch("/api/auth/reset", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token, password: p1.value })
+        });
+        const json = await out.json().catch(() => ({}));
+        if (!out.ok) throw new Error(json.error || "Link inválido ou expirado.");
+        history.replaceState(null, "", "/painel");
+        toast("Senha alterada! Entra com a nova senha.");
+        showLogin("login");
+      } catch (ex) { err.textContent = ex.message; submit.disabled = false; }
+    });
+    clear(root);
+    root.append(el("div", { class: "box card" }, [
+      el("h1", { text: "Nova senha" }),
+      el("p", { class: "muted", text: "Define uma nova senha para entrares no painel." }),
+      form,
+      el("p", { class: "small", style: "margin:14px 0 0" }, [
+        el("button", { class: "link-btn", type: "button", text: "Cancelar", onclick: () => { history.replaceState(null, "", "/painel"); showLogin("login"); } })
+      ])
+    ]));
+    p1.focus();
   }
 
   function logout(expired = false) {
@@ -196,7 +302,8 @@
   async function enterApp() {
     $("login").hidden = true;
     $("app").hidden = false;
-    $("rName").textContent = S.restaurant.name;
+    const role = S.user?.role || "dono";
+    $("rName").textContent = role === "dono" ? S.restaurant.name : `${S.restaurant.name} · ${ROLE_LABEL[role] || role}`;
     $("viewLink").href = publicUrl("");
     $("btnSound").setAttribute("aria-pressed", String(S.sound));
     $("btnSound").onclick = () => {
@@ -206,15 +313,19 @@
       toast(S.sound ? "Som ligado" : "Som desligado");
     };
     connect();
-    await Promise.all([loadOrders(), loadWaiterCalls()]);
+    const loaders = [loadOrders()];
+    if (role !== "cozinha") loaders.push(loadWaiterCalls());
+    await Promise.all(loaders);
+    const tabs = allowedTabs();
     const want = location.hash.slice(1);
-    setTab(TABS.some(([id]) => id === want) ? want : "pedidos", true);
+    setTab(tabs.some(([id]) => id === want) ? want : tabs[0][0], true);
   }
 
   function renderTabs() {
     const active = S.orders.filter((o) => o.status === "novo").length;
     const waiterActive = S.waiterCalls.filter((c) => c.status === "pendente").length;
-    $("tabs").replaceChildren(...TABS.map(([id, label]) => el("button", {
+    const tabs = allowedTabs();
+    $("tabs").replaceChildren(...tabs.map(([id, label]) => el("button", {
       class: "tab", type: "button", role: "tab", "aria-selected": String(id === S.tab),
       onclick: () => setTab(id)
     }, [
@@ -237,6 +348,8 @@
   }
 
   function setTab(id, force = false) {
+    const tabs = allowedTabs();
+    if (!tabs.some(([tid]) => tid === id)) id = tabs[0][0];
     if (!force && id !== S.tab && !confirmLeave()) return;
     if (id !== S.tab) { S.dirty = false; S.lookDirty = false; }
     S.tab = id;
@@ -249,7 +362,7 @@
   function renderView() {
     const view = $("view");
     clear(view);
-    ({ pedidos: viewOrders, garcom: viewWaiterCalls, metricas: viewMetrics, cardapio: viewMenu, mesas: viewTables, aparencia: viewLook, conta: viewAccount })[S.tab](view);
+    ({ pedidos: viewOrders, garcom: viewWaiterCalls, metricas: viewMetrics, cardapio: viewMenu, mesas: viewTables, aparencia: viewLook, equipa: viewTeam, conta: viewAccount })[S.tab](view);
   }
 
   function setLive(on) {
@@ -719,7 +832,10 @@
     M.categories.forEach((c, i) => {
       const count = M.dishes.filter((d) => d.category === c.id).length;
       catCard.append(el("div", { class: "cat-row" }, [
-        el("input", { type: "text", value: c.label, maxlength: "30", "aria-label": "Nome da categoria", oninput: (e) => { c.label = e.target.value; markDirty(); } }),
+        el("div", { class: "form2", style: "gap:8px" }, [
+          el("input", { type: "text", value: c.label, maxlength: "30", placeholder: "Nome PT", "aria-label": "Nome da categoria (PT)", oninput: (e) => { c.label = e.target.value; markDirty(); } }),
+          el("input", { type: "text", value: c.labelEn || "", maxlength: "30", placeholder: "English (opcional)", "aria-label": "Nome da categoria (EN)", oninput: (e) => { c.labelEn = e.target.value; markDirty(); } })
+        ]),
         el("div", { class: "row" }, [
           el("button", { class: "icon-btn", type: "button", title: "Subir", text: "↑", disabled: i === 0, onclick: () => { [M.categories[i - 1], M.categories[i]] = [M.categories[i], M.categories[i - 1]]; markDirty(); renderMenuEditor(); } }),
           el("button", { class: "icon-btn", type: "button", title: "Descer", text: "↓", disabled: i === M.categories.length - 1, onclick: () => { [M.categories[i + 1], M.categories[i]] = [M.categories[i], M.categories[i + 1]]; markDirty(); renderMenuEditor(); } }),
@@ -760,13 +876,89 @@
 
   function addDish(categoryId) {
     const d = {
-      id: `prato-${rand()}${rand()}`, category: categoryId, name: "Novo prato", description: "", price: 0, bestSeller: false, soldOut: false, hidden: false,
+      id: `prato-${rand()}${rand()}`, category: categoryId, name: "Novo prato", nameEn: "", description: "", descriptionEn: "", price: 0,
+      variants: [], extras: [], schedule: { enabled: false, start: "08:00", end: "22:00", days: [] },
+      bestSeller: false, soldOut: false, hidden: false,
       tags: [], emoji: "🍽️", colors: ["#2b2b2b", "#555555"], images: [], videos: [], image: null, video: null, poster: null
     };
     S.menu.dishes.push(d);
     S.expanded.add(d.id);
     markDirty();
     renderMenuEditor();
+  }
+
+  function dishOptionsBox(d, key, title, hint, maxItems, emptyLabel) {
+    d[key] ||= [];
+    const box = el("div", { class: "opt-box" });
+    const listWrap = el("div", { class: "grid", style: "gap:8px" });
+    const renderRows = () => {
+      clear(listWrap);
+      if (!d[key].length) {
+        listWrap.append(el("span", { class: "muted small", text: emptyLabel }));
+        return;
+      }
+      d[key].forEach((item, idx) => {
+        listWrap.append(el("div", { class: "opt-row" }, [
+          el("input", { type: "text", maxlength: "40", value: item.name || "", placeholder: "Nome PT (ex.: Grande)", "aria-label": `${title} PT`, oninput: (e) => { item.name = e.target.value; markDirty(); } }),
+          el("input", { type: "text", maxlength: "40", value: item.nameEn || "", placeholder: "English (opcional)", "aria-label": `${title} EN`, oninput: (e) => { item.nameEn = e.target.value; markDirty(); } }),
+          el("input", { type: "number", min: "0", step: "1", value: String(item.price ?? 0), placeholder: cur(), "aria-label": `Preço (${cur()})`, oninput: (e) => { item.price = Math.max(0, Math.round(Number(e.target.value) || 0)); markDirty(); } }),
+          el("button", { class: "icon-btn", type: "button", title: "Remover", text: "✕", onclick: () => { d[key].splice(idx, 1); markDirty(); renderRows(); } })
+        ]));
+      });
+    };
+    renderRows();
+    box.append(
+      el("div", { class: "opt-head" }, [
+        el("div", {}, [el("b", { text: title }), " ", el("span", { class: "muted small", text: hint })]),
+        el("button", {
+          class: "btn sm", type: "button", text: "+ Adicionar",
+          onclick: () => {
+            if (d[key].length >= maxItems) return toast(`Máximo de ${maxItems} itens.`, true);
+            d[key].push({ id: `${key.slice(0, 3)}-${rand()}`, name: "", nameEn: "", price: key === "variants" ? (d.price || 0) : 0 });
+            markDirty();
+            renderRows();
+          }
+        })
+      ]),
+      listWrap
+    );
+    return box;
+  }
+
+  function dishScheduleBox(d) {
+    d.schedule ||= { enabled: false, start: "08:00", end: "22:00", days: [] };
+    if (!Array.isArray(d.schedule.days)) d.schedule.days = [];
+    const sch = d.schedule;
+    const controls = el("div", { class: "grid", style: "gap:10px", hidden: !sch.enabled }, [
+      el("div", { class: "form2" }, [
+        el("label", { class: "f" }, [el("span", { text: "Início" }), el("input", { type: "time", value: sch.start || "08:00", oninput: (e) => { sch.start = e.target.value || "08:00"; markDirty(); } })]),
+        el("label", { class: "f" }, [el("span", { text: "Fim" }), el("input", { type: "time", value: sch.end || "22:00", oninput: (e) => { sch.end = e.target.value || "22:00"; markDirty(); } })])
+      ]),
+      el("div", {}, [
+        el("span", { class: "muted small", text: "Dias ativos (nenhum marcado = todos os dias):" }),
+        el("div", { class: "day-chips" }, DAYS_PT.map((label, dayIdx) => {
+          const btn = el("button", {
+            class: "day-chip", type: "button", "aria-pressed": String(sch.days.includes(dayIdx)), text: label,
+            onclick: () => {
+              const pos = sch.days.indexOf(dayIdx);
+              if (pos >= 0) sch.days.splice(pos, 1);
+              else sch.days.push(dayIdx);
+              btn.setAttribute("aria-pressed", String(sch.days.includes(dayIdx)));
+              markDirty();
+            }
+          });
+          return btn;
+        }))
+      ])
+    ]);
+    return el("div", { class: "opt-box" }, [
+      el("label", { class: "switch" }, [
+        el("input", { type: "checkbox", checked: Boolean(sch.enabled), onchange: (e) => { sch.enabled = e.target.checked; controls.hidden = !sch.enabled; markDirty(); } }),
+        el("i"),
+        "Limitar horário de exibição e pedido"
+      ]),
+      controls
+    ]);
   }
 
   function dishCard(d, siblings, idx) {
@@ -795,15 +987,20 @@
 
     const body = el("div", { class: "dish-body" }, [
       el("div", { class: "form2" }, [
-        text("Nome", "name", { maxlength: "60" }),
-        el("label", { class: "f" }, [el("span", { text: `Preço (${cur()})` }),
+        text("Nome (PT)", "name", { maxlength: "60" }),
+        text("Nome em Inglês (EN, opcional)", "nameEn", { maxlength: "60", placeholder: "English name" }),
+        el("label", { class: "f" }, [el("span", { text: `Preço base (${cur()})` }),
           el("input", { type: "number", min: "0", step: "1", inputmode: "numeric", value: String(d.price), oninput: (e) => { d.price = Math.max(0, Math.round(Number(e.target.value) || 0)); refresh(); markDirty(); } })]),
         el("label", { class: "f" }, [el("span", { text: "Categoria" }),
           el("select", { onchange: (e) => { d.category = e.target.value; markDirty(); renderMenuEditor(); } },
             M.categories.map((c) => el("option", { value: c.id, text: c.label, selected: c.id === d.category })))])
       ]),
-      el("label", { class: "f" }, [el("span", {}, ["Descrição ", el("small", { text: "(até 220 caracteres)" })]),
-        el("textarea", { maxlength: "220", value: d.description, oninput: (e) => { d.description = e.target.value; markDirty(); } })]),
+      el("div", { class: "form2" }, [
+        el("label", { class: "f" }, [el("span", {}, ["Descrição (PT) ", el("small", { text: "(até 220 caracteres)" })]),
+          el("textarea", { maxlength: "220", value: d.description, oninput: (e) => { d.description = e.target.value; markDirty(); } })]),
+        el("label", { class: "f" }, [el("span", {}, ["Descrição em Inglês (EN) ", el("small", { text: "(opcional)" })]),
+          el("textarea", { maxlength: "220", value: d.descriptionEn || "", placeholder: "English description", oninput: (e) => { d.descriptionEn = e.target.value; markDirty(); } })])
+      ]),
       el("div", { class: "form2" }, [
         el("label", { class: "f" }, [el("span", {}, ["Etiquetas ", el("small", { text: "(separadas por vírgula)" })]),
           el("input", { type: "text", value: (d.tags || []).join(", "), placeholder: "vegetariano, picante", oninput: (e) => { d.tags = e.target.value.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 5); markDirty(); } })]),
@@ -813,6 +1010,9 @@
           el("input", { type: "color", value: d.colors[1], "aria-label": "Cor 2", oninput: (e) => { d.colors[1] = e.target.value; markDirty(); } })])])
       ]),
       el("label", { class: "switch" }, [el("input", { type: "checkbox", checked: d.bestSeller, onchange: (e) => { d.bestSeller = e.target.checked; markDirty(); } }), el("i"), "Best seller (aparece em destaque e na aba própria)"]),
+      dishOptionsBox(d, "variants", "Variantes / Tamanhos", "(substitui o preço base)", 10, "Sem variantes (usa preço base). Ex.: Pequeno, Grande"),
+      dishOptionsBox(d, "extras", "Extras / Adicionais", "(soma ao preço)", 15, "Sem extras. Ex.: Queijo extra +50"),
+      dishScheduleBox(d),
       mediaGalleryManager(d),
       el("div", { class: "row" }, [
         el("button", { class: "btn sm", type: "button", text: "↑ Subir", disabled: idx === 0, onclick: () => moveDish(d, siblings[idx - 1]) }),
@@ -911,6 +1111,16 @@
 
     // Bloco de Vídeos (até 2 vídeos)
     const videoSlots = el("div", { class: "media-grid-slots" });
+    const ensureVideoPoster = async (file, out) => {
+      if (out.posterUrl) { d.poster ||= out.posterUrl; return; }
+      if (d.poster) return;
+      const thumbBlob = await captureVideoFrame(file);
+      if (thumbBlob) {
+        const up = await uploadFile(thumbBlob, "image").catch(() => null);
+        if (up?.url) d.poster = up.url;
+      }
+    };
+
     d.videos.forEach((url, idx) => {
       const input = el("input", { type: "file", accept: "video/mp4,video/webm", "aria-label": `Trocar vídeo ${idx + 1}` });
       input.addEventListener("change", async () => {
@@ -920,6 +1130,7 @@
           toast("A enviar vídeo…");
           const out = await uploadFile(file, "video");
           d.videos[idx] = out.url;
+          await ensureVideoPoster(file, out);
           syncMainMedia();
           toast("Vídeo atualizado!");
         } catch (err) { toast(err.message, true); }
@@ -927,7 +1138,7 @@
 
       const card = el("div", { class: "media-slot-card" }, [
         el("div", { class: "media-slot-preview" }, [
-          el("video", { src: url, muted: true, loop: true, autoplay: true, playsinline: true }),
+          el("video", { src: url, poster: d.poster || undefined, muted: true, loop: true, autoplay: true, playsinline: true }),
           el("span", { class: "media-slot-badge", text: `Vídeo ${idx + 1}` })
         ]),
         el("div", { class: "media-slot-actions" }, [
@@ -950,6 +1161,7 @@
           toast("A enviar vídeo…");
           const out = await uploadFile(file, "video");
           d.videos.push(out.url);
+          await ensureVideoPoster(file, out);
           syncMainMedia();
           toast(`Vídeo ${d.videos.length}/2 adicionado!`);
         } catch (err) { toast(err.message, true); }
@@ -1011,6 +1223,32 @@
       ]),
       kind === "video" && !url ? el("span", { class: "muted small", text: "MP4 ou WebM até 25 MB. Quanto mais leve, mais rápido abre com dados móveis." }) : null
     ]);
+  }
+
+  async function captureVideoFrame(file) {
+    return new Promise((resolve) => {
+      try {
+        const url = URL.createObjectURL(file);
+        const v = document.createElement("video");
+        v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
+        const done = (blob) => { try { URL.revokeObjectURL(url); } catch (_) {} resolve(blob || null); };
+        v.addEventListener("loadeddata", () => {
+          try { v.currentTime = Math.min(0.4, (v.duration || 1) / 4); } catch (_) { done(null); }
+        }, { once: true });
+        v.addEventListener("seeked", () => {
+          try {
+            const c = document.createElement("canvas");
+            const scale = Math.min(1, 640 / Math.max(v.videoWidth || 640, v.videoHeight || 640));
+            c.width = Math.max(1, Math.round((v.videoWidth || 360) * scale));
+            c.height = Math.max(1, Math.round((v.videoHeight || 640) * scale));
+            c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+            c.toBlob((b) => done(b), "image/jpeg", 0.8);
+          } catch (_) { done(null); }
+        }, { once: true });
+        v.addEventListener("error", () => done(null), { once: true });
+        setTimeout(() => done(null), 3500);
+      } catch (_) { resolve(null); }
+    });
   }
 
   /* Reduz as imagens no telemóvel/PC antes de enviar: poupa dados e faz o cardápio abrir mais depressa. */
@@ -1174,7 +1412,14 @@
           el("div", { class: "card grid" }, [
             el("h3", { text: "O teu restaurante" }),
             field("Nome", "name", { maxlength: "60" }),
-            el("label", { class: "f" }, [el("span", { text: "Mensagem de boas-vindas" }), el("textarea", { maxlength: "200", value: L.welcome, oninput: (e) => { L.welcome = e.target.value; dirty(); } })]),
+            el("label", { class: "f" }, [el("span", { text: "Mensagem de boas-vindas (PT)" }), el("textarea", { maxlength: "200", value: L.welcome, oninput: (e) => { L.welcome = e.target.value; dirty(); } })]),
+            el("label", { class: "f" }, [el("span", { text: "Boas-vindas em Inglês (EN, opcional)" }), el("textarea", { maxlength: "200", value: L.welcomeEn || "", placeholder: "Welcome message in English", oninput: (e) => { L.welcomeEn = e.target.value; dirty(); } })]),
+            el("label", { class: "f" }, [el("span", { text: "Idioma padrão do cardápio" }),
+              el("select", { onchange: (e) => { L.defaultLang = e.target.value === "en" ? "en" : "pt"; dirty(); } }, [
+                el("option", { value: "pt", text: "Português (PT)", selected: (L.defaultLang || "pt") === "pt" }),
+                el("option", { value: "en", text: "English (EN)", selected: L.defaultLang === "en" })
+              ])
+            ]),
             el("div", { class: "form2" }, [
               field("WhatsApp", "whatsapp", { type: "tel", inputmode: "numeric", placeholder: "258841234567" }, "(com indicativo)"),
               field("Instagram", "instagram", { placeholder: "cafe.do.mane" }, "(sem @)")
@@ -1196,7 +1441,7 @@
 
   async function saveLook() {
     const L = S.look;
-    const out = await api("/api/settings", { method: "PUT", body: { name: L.name, theme: L.theme, accent: L.accent, welcome: L.welcome, whatsapp: L.whatsapp, instagram: L.instagram, orderingEnabled: L.orderingEnabled, minOrder: L.minOrder, currency: L.currency } });
+    const out = await api("/api/settings", { method: "PUT", body: { name: L.name, theme: L.theme, accent: L.accent, welcome: L.welcome, welcomeEn: L.welcomeEn || "", defaultLang: L.defaultLang || "pt", whatsapp: L.whatsapp, instagram: L.instagram, orderingEnabled: L.orderingEnabled, minOrder: L.minOrder, currency: L.currency } });
     S.restaurant = out.restaurant;
     $("rName").textContent = S.restaurant.name;
     S.lookSnap = JSON.stringify({ name: S.restaurant.name, ...S.restaurant.settings });
@@ -1205,6 +1450,106 @@
     $("lookSave").disabled = true;
     toast("Definições guardadas");
   }
+
+  /* ================= EQUIPA ================= */
+  async function viewTeam(view) {
+    view.append(el("div", { class: "empty", text: "A carregar equipa…" }));
+    let members = [];
+    try {
+      const out = await api("/api/team");
+      members = out.members || [];
+    } catch (err) { clear(view); view.append(el("div", { class: "empty", text: err.message })); return; }
+    if (S.tab !== "equipa") return;
+    clear(view);
+
+    const nameIn = el("input", { type: "text", maxlength: "50", placeholder: "Ex: João Silva", required: true });
+    const emailIn = el("input", { type: "email", maxlength: "120", placeholder: "joao@restaurante.co.mz", required: true });
+    const passIn = el("input", { type: "password", minlength: "8", maxlength: "100", placeholder: "Mínimo 8 caracteres", required: true });
+    const roleIn = el("select", {}, [
+      el("option", { value: "cozinha", text: "Cozinha (vê e prepara pedidos)" }),
+      el("option", { value: "garcom", text: "Garçom (atende mesas e entrega pedidos)" }),
+      el("option", { value: "dono", text: "Dono / Gerente (acesso total)" })
+    ]);
+
+    view.append(
+      el("div", { class: "page-head" }, [el("div", {}, [
+        el("h2", { text: "Equipa e permissões" }),
+        el("span", { class: "muted small", text: "Cria contas individuais para a cozinha e os garçons sem partilhar a tua senha." })
+      ])]),
+      el("form", {
+        class: "card grid",
+        onsubmit: (e) => {
+          e.preventDefault();
+          guard(e.submitter, async () => {
+            await api("/api/team", {
+              method: "POST",
+              body: { name: nameIn.value, email: emailIn.value, password: passIn.value, role: roleIn.value }
+            });
+            toast("Colaborador adicionado!");
+            viewTeam(clearAndGetView());
+          });
+        }
+      }, [
+        el("h3", { text: "Adicionar colaborador" }),
+        el("div", { class: "form2" }, [
+          el("label", { class: "f" }, [el("span", { text: "Nome" }), nameIn]),
+          el("label", { class: "f" }, [el("span", { text: "Email" }), emailIn]),
+          el("label", { class: "f" }, [el("span", { text: "Senha inicial" }), passIn]),
+          el("label", { class: "f" }, [el("span", { text: "Perfil de acesso" }), roleIn])
+        ]),
+        el("div", {}, [el("button", { class: "btn primary", type: "submit", text: "Criar conta do colaborador" })])
+      ]),
+      el("div", { class: "card" }, [
+        el("h3", { text: `Membros (${members.length})`, style: "margin-bottom:8px" }),
+        ...members.map((m) => {
+          const isMe = m.id === S.user?.id;
+          const sel = el("select", {
+            disabled: isMe,
+            onchange: (e) => guard(sel, async () => {
+              await api(`/api/team/${m.id}`, { method: "PATCH", body: { role: e.target.value } });
+              toast("Perfil atualizado!");
+            })
+          }, [
+            ["dono", "Dono"], ["cozinha", "Cozinha"], ["garcom", "Garçom"]
+          ].map(([r, lbl]) => el("option", { value: r, text: lbl, selected: m.role === r })));
+
+          return el("div", { class: "team-row" }, [
+            el("div", {}, [
+              el("b", { text: m.name || m.email }), isMe ? el("span", { class: "pill lime", style: "margin-left:6px", text: "Tu" }) : null,
+              el("div", { class: "muted small", text: m.email })
+            ]),
+            el("div", { class: "row" }, [
+              el("div", { style: "width:130px" }, [sel]),
+              !isMe ? el("button", {
+                class: "btn sm", type: "button", text: "Nova senha",
+                onclick: async (e) => {
+                  const p = prompt(`Nova senha para ${m.name || m.email} (mínimo 8 caracteres):`);
+                  if (!p) return;
+                  await guard(e.currentTarget, async () => {
+                    await api(`/api/team/${m.id}`, { method: "PATCH", body: { password: p } });
+                    toast("Senha do colaborador alterada!");
+                  });
+                }
+              }) : null,
+              !isMe ? el("button", {
+                class: "btn sm danger", type: "button", text: "Remover",
+                onclick: async (e) => {
+                  if (!confirm(`Remover ${m.name || m.email}?`)) return;
+                  await guard(e.currentTarget, async () => {
+                    await api(`/api/team/${m.id}`, { method: "DELETE" });
+                    toast("Colaborador removido.");
+                    viewTeam(clearAndGetView());
+                  });
+                }
+              }) : null
+            ])
+          ]);
+        })
+      ])
+    );
+  }
+
+  function clearAndGetView() { const v = $("view"); clear(v); return v; }
 
   /* ================= CONTA ================= */
   function viewAccount(view) {
@@ -1227,7 +1572,7 @@
         cur_.value = next.value = ""; toast("Senha alterada. As outras sessões foram terminadas.");
       }); } }, [
         el("h3", { text: "Alterar senha" }),
-        el("p", { class: "muted small", style: "margin:0", text: `Sessão iniciada como ${S.user.email}.` }),
+        el("p", { class: "muted small", style: "margin:0", text: `Sessão iniciada como ${S.user.email} (${ROLE_LABEL[S.user.role] || S.user.role}).` }),
         el("label", { class: "f" }, [el("span", { text: "Senha atual" }), cur_]),
         el("label", { class: "f" }, [el("span", { text: "Nova senha (mínimo 8 caracteres)" }), next]),
         el("div", {}, [el("button", { class: "btn primary", type: "submit", text: "Alterar senha" })])
@@ -1238,10 +1583,21 @@
 
   /* ================= ARRANQUE ================= */
   addEventListener("beforeunload", (e) => { if (S.dirty || S.lookDirty) { e.preventDefault(); e.returnValue = ""; } });
-  addEventListener("hashchange", () => { const id = location.hash.slice(1); if (S.token && !$("app").hidden && id !== S.tab && TABS.some(([t]) => t === id)) setTab(id); });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && S.token && !$("app").hidden) { loadOrders(); loadWaiterCalls(); } });
+  addEventListener("hashchange", () => {
+    if (location.hash.startsWith("#recuperar=")) {
+      const tok = decodeURIComponent(location.hash.slice("#recuperar=".length));
+      if (tok) return showReset(tok);
+    }
+    const id = location.hash.slice(1);
+    if (S.token && !$("app").hidden && id !== S.tab && allowedTabs().some(([t]) => t === id)) setTab(id);
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && S.token && !$("app").hidden) { loadOrders(); if (S.user?.role !== "cozinha") loadWaiterCalls(); } });
 
   (async function boot() {
+    if (location.hash.startsWith("#recuperar=")) {
+      const tok = decodeURIComponent(location.hash.slice("#recuperar=".length));
+      if (tok) return showReset(tok);
+    }
     if (!S.token) return showLogin(location.hash === "#registo" ? "register" : "login");
     try {
       const me = await api("/api/auth/me");
